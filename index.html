@@ -19,13 +19,10 @@
 
   /* ---------- ONBOARDING ---------- */
   #menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
-        justify-content:flex-start; /* Фикс: позволяем скроллить сверху вниз при переполнении */
+        justify-content:flex-start;
         background:radial-gradient(circle at 50% 20%,#3b2a55 0%,#1a1226 55%,#0c0813 100%);
         z-index:30;padding:12px;overflow:auto;text-align:center}
-  
-  /* Невидимые flex-элементы для центрирования без обрезки */
   #menu::before, #menu::after { content:''; margin:auto; }
-
   #menu h1{font-size:clamp(24px,5.5vw,52px);color:#ffd76e;text-shadow:0 0 18px #ff9c3d,0 4px 0 #a04a00;letter-spacing:1px;line-height:1.1;margin-bottom:2px}
   #menu .sub{color:#ffb56b;font-size:clamp(11px,2.2vw,16px);letter-spacing:3px;margin-bottom:10px;opacity:.9}
   #faceWrap{filter:drop-shadow(0 12px 26px rgba(255,150,60,.35));animation:bob 3s ease-in-out infinite}
@@ -41,7 +38,6 @@
   .bigbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #8a3d00}
   #credit{margin-top:14px;color:#8b7fb0;font-size:clamp(10px,1.8vw,13px);letter-spacing:2px}
 
-  /* Адаптация меню под низкие экраны (ландшафт на телефонах) */
   @media (max-height: 560px) {
     #menu h1 { font-size: clamp(20px, 4vw, 32px); margin-bottom: 2px; }
     #menu .sub { font-size: 10px; margin-bottom: 4px; letter-spacing: 2px; }
@@ -186,7 +182,7 @@
 
 <script>
 /* =====================================================================
-   ЛИСЕША. РЫЖАЯ МЕСТЬ! — fix onboarding overflow + dynamic face
+   ЛИСЕША. РЫЖАЯ МЕСТЬ! — clipping fix
    ===================================================================== */
 
 const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
@@ -1286,6 +1282,12 @@ function render(){
     shy=rand(-1,1)*state.shake*0.6;
   }
 
+  // === FIX: Обрезаем всё рисование по границам логического экрана 960x540 ===
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, VW, VH);
+  ctx.clip();
+
   ctx.drawImage(layers.sky,0,0,VW,VH);
   drawClouds(world);
 
@@ -1307,6 +1309,8 @@ function render(){
   drawParticles();
 
   ctx.restore();
+
+  ctx.restore(); // Восстанавливаем состояние без обрезки для HUD и эффектов
 
   drawHUD(world);
 
