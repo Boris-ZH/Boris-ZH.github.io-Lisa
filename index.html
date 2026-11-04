@@ -17,15 +17,22 @@
   #game{display:block;position:absolute;inset:0;width:100%;height:100%}
   .hidden{display:none!important}
 
-  #menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-        background:radial-gradient(circle at 50% 20%,#3b2a55 0%,#1a1226 55%,#0c0813 100%);z-index:30;padding:12px;overflow:auto}
-  #menu h1{font-size:clamp(24px,5.5vw,52px);color:#ffd76e;text-shadow:0 0 18px #ff9c3d,0 4px 0 #a04a00;letter-spacing:1px;text-align:center;line-height:1.1;margin-bottom:2px}
+  /* ---------- ONBOARDING ---------- */
+  #menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+        justify-content:flex-start; /* Фикс: позволяем скроллить сверху вниз при переполнении */
+        background:radial-gradient(circle at 50% 20%,#3b2a55 0%,#1a1226 55%,#0c0813 100%);
+        z-index:30;padding:12px;overflow:auto;text-align:center}
+  
+  /* Невидимые flex-элементы для центрирования без обрезки */
+  #menu::before, #menu::after { content:''; margin:auto; }
+
+  #menu h1{font-size:clamp(24px,5.5vw,52px);color:#ffd76e;text-shadow:0 0 18px #ff9c3d,0 4px 0 #a04a00;letter-spacing:1px;line-height:1.1;margin-bottom:2px}
   #menu .sub{color:#ffb56b;font-size:clamp(11px,2.2vw,16px);letter-spacing:3px;margin-bottom:10px;opacity:.9}
   #faceWrap{filter:drop-shadow(0 12px 26px rgba(255,150,60,.35));animation:bob 3s ease-in-out infinite}
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
   #faceCanvas{display:block}
   .controls{display:grid;grid-template-columns:auto auto;gap:5px 14px;background:rgba(255,255,255,.07);
-            border:1px solid rgba(255,200,120,.25);border-radius:14px;padding:12px 18px;margin:12px 0;max-width:560px}
+            border:1px solid rgba(255,200,120,.25);border-radius:14px;padding:12px 18px;margin:12px 0;max-width:560px;text-align:left}
   .controls .k{color:#ffd76e;font-weight:700;font-size:clamp(11px,2vw,15px);white-space:nowrap}
   .controls .v{color:#e8dcff;font-size:clamp(11px,2vw,15px)}
   .bigbtn{background:linear-gradient(180deg,#ffb347,#e8720c);border:none;border-radius:16px;color:#3a1c00;
@@ -34,6 +41,24 @@
   .bigbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #8a3d00}
   #credit{margin-top:14px;color:#8b7fb0;font-size:clamp(10px,1.8vw,13px);letter-spacing:2px}
 
+  /* Адаптация меню под низкие экраны (ландшафт на телефонах) */
+  @media (max-height: 560px) {
+    #menu h1 { font-size: clamp(20px, 4vw, 32px); margin-bottom: 2px; }
+    #menu .sub { font-size: 10px; margin-bottom: 4px; letter-spacing: 2px; }
+    .controls { padding: 6px 12px; margin: 6px 0; gap: 2px 10px; border-radius: 10px; }
+    .controls .k, .controls .v { font-size: 11px; }
+    .bigbtn { padding: 10px 32px; font-size: 18px; }
+    #credit { margin-top: 6px; font-size: 10px; }
+  }
+  @media (max-height: 400px) {
+    #menu { padding: 6px; }
+    #menu h1 { font-size: 18px; }
+    .controls { padding: 4px 8px; margin: 4px 0; gap: 0 8px; }
+    .controls .k, .controls .v { font-size: 10px; }
+    .bigbtn { padding: 8px 24px; font-size: 16px; }
+  }
+
+  /* ---------- OVERLAY ---------- */
   #overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
            background:rgba(8,6,16,.82);z-index:25;padding:16px}
   .panel{background:linear-gradient(160deg,#2a1e3d,#17102a);border:2px solid rgba(255,190,90,.4);
@@ -42,6 +67,7 @@
   .panel p{color:#d9cdf5;font-size:clamp(13px,2.6vw,18px);margin-bottom:6px;line-height:1.5}
   .panel .score{color:#7dffb0;font-weight:900;font-size:clamp(18px,4vw,30px);margin:10px 0 16px;text-shadow:0 0 12px rgba(80,255,160,.5)}
 
+  /* ---------- FINISH BUTTON ---------- */
   #finishBtn{position:absolute;top:10px;right:10px;z-index:20;
              background:linear-gradient(180deg,#e04040,#a01010);color:#fff;
              border:2px solid rgba(255,150,150,.7);border-radius:14px;
@@ -49,6 +75,7 @@
              cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.45)}
   #finishBtn:active{background:linear-gradient(180deg,#c02020,#801010);transform:translateY(2px)}
 
+  /* ---------- TOUCH ---------- */
   #touch{position:absolute;inset:0;z-index:18;pointer-events:none}
   #joystick{position:absolute;left:18px;bottom:18px;width:150px;height:150px;border-radius:50%;
             background:radial-gradient(circle,rgba(255,255,255,.13),rgba(255,255,255,.05));
@@ -159,7 +186,7 @@
 
 <script>
 /* =====================================================================
-   ЛИСЕША. РЫЖАЯ МЕСТЬ! — fullscreen + landscape на тачах
+   ЛИСЕША. РЫЖАЯ МЕСТЬ! — fix onboarding overflow + dynamic face
    ===================================================================== */
 
 const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
@@ -321,17 +348,13 @@ window.addEventListener('orientationchange',()=>setTimeout(resize,120));
 resize();
 
 /* =====================================================================
-   FULLSCREEN + ORIENTATION LOCK (для тач-устройств)
+   FULLSCREEN + ORIENTATION LOCK
    ===================================================================== */
 const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const rotateEl=document.getElementById('rotateOverlay');
 
-function isPortrait(){
-  return window.innerHeight > window.innerWidth;
-}
-function isSmallScreen(){
-  return Math.min(window.innerWidth,window.innerHeight) < 900;
-}
+function isPortrait(){ return window.innerHeight > window.innerWidth; }
+function isSmallScreen(){ return Math.min(window.innerWidth,window.innerHeight) < 900; }
 
 function updateOrientationOverlay(){
   if(!isTouch){ rotateEl.classList.add('hidden'); return; }
@@ -344,61 +367,35 @@ function updateOrientationOverlay(){
 
 async function tryFullscreenLandscape(){
   if(!isTouch) return;
-
-  /* 1. Fullscreen */
   try{
     const el=document.documentElement;
-    if(el.requestFullscreen){
-      await el.requestFullscreen({navigationUI:'hide'});
-    }else if(el.webkitRequestFullscreen){
-      await el.webkitRequestFullscreen();
-    }else if(el.webkitRequestFullScreen){
-      el.webkitRequestFullScreen();
-    }else if(el.mozRequestFullScreen){
-      el.mozRequestFullScreen();
-    }else if(el.msRequestFullscreen){
-      el.msRequestFullscreen();
-    }
-  }catch(e){
-    /* Отказ пользователя или браузер не поддерживает — идём дальше */
-  }
+    if(el.requestFullscreen) await el.requestFullscreen({navigationUI:'hide'});
+    else if(el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+    else if(el.webkitRequestFullScreen) el.webkitRequestFullScreen();
+    else if(el.mozRequestFullScreen) el.mozRequestFullScreen();
+    else if(el.msRequestFullscreen) el.msRequestFullscreen();
+  }catch(e){}
 
-  /* 2. Orientation lock (Android Chrome; на iOS не поддерживается) */
   try{
-    if(screen.orientation && screen.orientation.lock){
-      await screen.orientation.lock('landscape');
-    }else if(screen.lockOrientation){
-      await screen.lockOrientation('landscape');
-    }else if(screen.mozLockOrientation){
-      screen.mozLockOrientation('landscape');
-    }else if(screen.msLockOrientation){
-      screen.msLockOrientation('landscape');
-    }
-  }catch(e){
-    /* iOS Safari / Firefox — не поддерживают, полагаемся на rotate-overlay */
-  }
+    if(screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+    else if(screen.lockOrientation) await screen.lockOrientation('landscape');
+    else if(screen.mozLockOrientation) screen.mozLockOrientation('landscape');
+    else if(screen.msLockOrientation) screen.msLockOrientation('landscape');
+  }catch(e){}
 
-  /* 3. Принудительно пересчитываем canvas под новый размер */
   setTimeout(()=>{ resize(); updateOrientationOverlay(); },80);
   setTimeout(()=>{ resize(); updateOrientationOverlay(); },320);
   setTimeout(()=>{ resize(); updateOrientationOverlay(); },800);
 }
 
-/* События, когда что-то меняется с полным экраном */
 ['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange'].forEach(ev=>{
-  document.addEventListener(ev,()=>{
-    setTimeout(()=>{ resize(); updateOrientationOverlay(); },80);
-  });
+  document.addEventListener(ev,()=>{ setTimeout(()=>{ resize(); updateOrientationOverlay(); },80); });
 });
-
-/* Отслеживаем поворот экрана */
 window.addEventListener('orientationchange',()=>{
   updateOrientationOverlay();
   setTimeout(()=>{ resize(); updateOrientationOverlay(); },250);
 });
 window.addEventListener('resize',updateOrientationOverlay);
-
-/* Стартовая проверка */
 updateOrientationOverlay();
 
 /* ------------------------- INPUT ------------------------- */
@@ -486,7 +483,7 @@ const BUILDING_COLORS=['#6b5b8f','#7d5a5a','#5a7d6b','#8f7b5a','#5b6b8f','#8f5b7
 const CAR_COLORS=['#d94b4b','#3d7ec9','#e0a12c','#4bb56e','#8a5bd9','#e07b2c','#2fa8a8'];
 
 /* =====================================================================
-   LAYER CACHE — предрендер статичных слоёв
+   LAYER CACHE
    ===================================================================== */
 function buildLayers(world){
   const layerScale=1;
@@ -2112,8 +2109,6 @@ function hideOverlay(){ overlay.classList.add('hidden'); }
 
 ovBtn.addEventListener('click',()=>{
   resumeAudio(); hideOverlay();
-  /* Повторно пробуем включить fullscreen — на случай, если пользователь
-     как-то вышел из полноэкранного режима (свайп сверху и т.п.) */
   if(isTouch) tryFullscreenLandscape();
   if(overlayAction) overlayAction();
 });
@@ -2169,8 +2164,6 @@ function startLevel(){
 
 document.getElementById('startBtn').addEventListener('click',()=>{
   initAudio(); resumeAudio();
-  /* Fullscreen + orientation lock — запрашиваем из user gesture.
-     Не ждём Promise, чтобы игра стартовала мгновенно. */
   tryFullscreenLandscape();
   startNewGame();
 });
@@ -2206,15 +2199,29 @@ function loop(ts){
   requestAnimationFrame(loop);
 }
 
+/* ------------------------- INIT DYNAMIC FACE ------------------------- */
 (function initFace(){
   const faceCanvas=document.getElementById('faceCanvas');
   const fctx=faceCanvas.getContext('2d');
-  const dpr=Math.min(2,window.devicePixelRatio||1);
-  const cssW=280, cssH=250;
-  faceCanvas.width=cssW*dpr; faceCanvas.height=cssH*dpr;
-  faceCanvas.style.width=cssW+'px'; faceCanvas.style.height=cssH+'px';
-  fctx.setTransform(dpr,0,0,dpr,0,0);
-  drawCorgiFace(fctx,cssW);
+  
+  function drawFaceCanvas() {
+    const isSmall = window.innerHeight < 560;
+    const cssW = isSmall ? 170 : 280;
+    const cssH = isSmall ? 152 : 250;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    
+    faceCanvas.width = cssW * dpr;
+    faceCanvas.height = cssH * dpr;
+    faceCanvas.style.width = cssW + 'px';
+    faceCanvas.style.height = cssH + 'px';
+    
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawCorgiFace(fctx, cssW);
+  }
+  
+  drawFaceCanvas();
+  window.addEventListener('resize', drawFaceCanvas);
+  window.addEventListener('orientationchange', () => setTimeout(drawFaceCanvas, 120));
 })();
 
 requestAnimationFrame(loop);
