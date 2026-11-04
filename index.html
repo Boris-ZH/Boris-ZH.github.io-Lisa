@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="screen-orientation" content="landscape">
+<meta name="x5-orientation" content="landscape">
+<meta name="full-screen" content="yes">
+<meta name="x5-fullscreen" content="true">
 <title>Лисеша. Рыжая месть!</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -67,6 +74,39 @@
     .tbtn.bite,.tbtn.jatk,.tbtn.fart{width:50px;height:50px;font-size:10px}
     #actions{width:160px}
   }
+
+  /* ---------- ROTATE OVERLAY ---------- */
+  #rotateOverlay{
+    position:fixed; inset:0; z-index:200;
+    background:linear-gradient(160deg,#1a1226 0%,#0c0813 100%);
+    display:flex; align-items:center; justify-content:center;
+    text-align:center; padding:24px;
+    color:#ffd76e;
+  }
+  #rotateOverlay .rotate-inner{ max-width:480px; }
+  #rotateOverlay .rotate-icon{
+    font-size:clamp(80px,22vw,140px);
+    display:inline-block;
+    animation:rotateHint 2.4s ease-in-out infinite;
+    filter:drop-shadow(0 0 24px rgba(255,180,80,.6));
+  }
+  @keyframes rotateHint{
+    0%,20%{ transform:rotate(0deg); }
+    50%,70%{ transform:rotate(90deg); }
+    100%{ transform:rotate(0deg); }
+  }
+  #rotateOverlay .rotate-title{
+    font-size:clamp(20px,5vw,34px);
+    font-weight:900;
+    margin-top:28px;
+    text-shadow:0 0 16px rgba(255,150,60,.7);
+  }
+  #rotateOverlay .rotate-sub{
+    color:#b8a8d8;
+    font-size:clamp(13px,2.8vw,18px);
+    margin-top:12px;
+    line-height:1.5;
+  }
 </style>
 </head>
 <body>
@@ -109,9 +149,17 @@
   </div>
 </div>
 
+<div id="rotateOverlay" class="hidden">
+  <div class="rotate-inner">
+    <div class="rotate-icon">📱</div>
+    <div class="rotate-title">Поверни устройство</div>
+    <div class="rotate-sub">Игра лучше и удобнее<br>в горизонтальном режиме</div>
+  </div>
+</div>
+
 <script>
 /* =====================================================================
-   ЛИСЕША. РЫЖАЯ МЕСТЬ! — оптимизированная версия (fixed TDZ)
+   ЛИСЕША. РЫЖАЯ МЕСТЬ! — fullscreen + landscape на тачах
    ===================================================================== */
 
 const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
@@ -252,8 +300,6 @@ const ctx=canvas.getContext('2d',{alpha:false});
 const VW=960,VH=540;
 let scale=1,offX=0,offY=0;
 
-/* ВАЖНО: эти переменные объявлены ДО resize(), 
-   иначе invalidateLayers() падает с ReferenceError (TDZ) */
 let layerCache=null;
 const glowSprites={};
 
@@ -274,6 +320,87 @@ window.addEventListener('resize',resize);
 window.addEventListener('orientationchange',()=>setTimeout(resize,120));
 resize();
 
+/* =====================================================================
+   FULLSCREEN + ORIENTATION LOCK (для тач-устройств)
+   ===================================================================== */
+const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+const rotateEl=document.getElementById('rotateOverlay');
+
+function isPortrait(){
+  return window.innerHeight > window.innerWidth;
+}
+function isSmallScreen(){
+  return Math.min(window.innerWidth,window.innerHeight) < 900;
+}
+
+function updateOrientationOverlay(){
+  if(!isTouch){ rotateEl.classList.add('hidden'); return; }
+  if(isPortrait() && isSmallScreen()){
+    rotateEl.classList.remove('hidden');
+  }else{
+    rotateEl.classList.add('hidden');
+  }
+}
+
+async function tryFullscreenLandscape(){
+  if(!isTouch) return;
+
+  /* 1. Fullscreen */
+  try{
+    const el=document.documentElement;
+    if(el.requestFullscreen){
+      await el.requestFullscreen({navigationUI:'hide'});
+    }else if(el.webkitRequestFullscreen){
+      await el.webkitRequestFullscreen();
+    }else if(el.webkitRequestFullScreen){
+      el.webkitRequestFullScreen();
+    }else if(el.mozRequestFullScreen){
+      el.mozRequestFullScreen();
+    }else if(el.msRequestFullscreen){
+      el.msRequestFullscreen();
+    }
+  }catch(e){
+    /* Отказ пользователя или браузер не поддерживает — идём дальше */
+  }
+
+  /* 2. Orientation lock (Android Chrome; на iOS не поддерживается) */
+  try{
+    if(screen.orientation && screen.orientation.lock){
+      await screen.orientation.lock('landscape');
+    }else if(screen.lockOrientation){
+      await screen.lockOrientation('landscape');
+    }else if(screen.mozLockOrientation){
+      screen.mozLockOrientation('landscape');
+    }else if(screen.msLockOrientation){
+      screen.msLockOrientation('landscape');
+    }
+  }catch(e){
+    /* iOS Safari / Firefox — не поддерживают, полагаемся на rotate-overlay */
+  }
+
+  /* 3. Принудительно пересчитываем canvas под новый размер */
+  setTimeout(()=>{ resize(); updateOrientationOverlay(); },80);
+  setTimeout(()=>{ resize(); updateOrientationOverlay(); },320);
+  setTimeout(()=>{ resize(); updateOrientationOverlay(); },800);
+}
+
+/* События, когда что-то меняется с полным экраном */
+['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange'].forEach(ev=>{
+  document.addEventListener(ev,()=>{
+    setTimeout(()=>{ resize(); updateOrientationOverlay(); },80);
+  });
+});
+
+/* Отслеживаем поворот экрана */
+window.addEventListener('orientationchange',()=>{
+  updateOrientationOverlay();
+  setTimeout(()=>{ resize(); updateOrientationOverlay(); },250);
+});
+window.addEventListener('resize',updateOrientationOverlay);
+
+/* Стартовая проверка */
+updateOrientationOverlay();
+
 /* ------------------------- INPUT ------------------------- */
 const input={left:false,right:false};
 const press={jump:false,bite:false,jatk:false,fart:false};
@@ -293,7 +420,6 @@ window.addEventListener('keyup',e=>{
   if(k in KEYMAP){ input[KEYMAP[k]]=false; e.preventDefault(); }
 });
 
-const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const touchEl=document.getElementById('touch');
 const joyEl=document.getElementById('joystick');
 const stickEl=document.getElementById('stick');
@@ -422,7 +548,6 @@ function drawLayer(layer,camX){
   ctx.drawImage(layer.canvas,sx*lc,0,sw*lc,sh*lc,0,0,sw,sh);
 }
 
-/* ---------------- Pre-render функции ---------------- */
 function renderSkyTo(c,world){
   const g=c.createLinearGradient(0,0,0,VH);
   const lvl=state.level;
@@ -601,9 +726,6 @@ function renderPlanterTo(c,pl){
   }
 }
 
-/* =====================================================================
-   GLOW SPRITES (glowSprites объявлен выше, до resize)
-   ===================================================================== */
 function getGlowSprite(kind){
   if(glowSprites[kind])return glowSprites[kind];
   const size=64;
@@ -1717,7 +1839,6 @@ function drawCorgi(c,x,y,w,h,dir,o){
 
   drawEar(c, 24, -54, 0.15, ORANGE, PINK);
 
-  /* Дуги при укусе */
   if(atk==='bite'){
     c.save();
     c.globalAlpha=0.6*Math.sin(atkP*Math.PI);
@@ -1967,6 +2088,7 @@ function drawFaceEar(c,x,y,rot,color,inner,R){
   c.restore();
 }
 
+/* ------------------------- UI / FLOW ------------------------- */
 const overlay=document.getElementById('overlay');
 const ovTitle=document.getElementById('ovTitle');
 const ovText=document.getElementById('ovText');
@@ -1990,6 +2112,9 @@ function hideOverlay(){ overlay.classList.add('hidden'); }
 
 ovBtn.addEventListener('click',()=>{
   resumeAudio(); hideOverlay();
+  /* Повторно пробуем включить fullscreen — на случай, если пользователь
+     как-то вышел из полноэкранного режима (свайп сверху и т.п.) */
+  if(isTouch) tryFullscreenLandscape();
   if(overlayAction) overlayAction();
 });
 
@@ -2039,10 +2164,15 @@ function startLevel(){
   stopMusic();
   startMusic();
   showHint('Вперёд, Лисеша!',110);
+  updateOrientationOverlay();
 }
 
 document.getElementById('startBtn').addEventListener('click',()=>{
-  initAudio(); resumeAudio(); startNewGame();
+  initAudio(); resumeAudio();
+  /* Fullscreen + orientation lock — запрашиваем из user gesture.
+     Не ждём Promise, чтобы игра стартовала мгновенно. */
+  tryFullscreenLandscape();
+  startNewGame();
 });
 
 let lastTs=0;
